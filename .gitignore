@@ -1,0 +1,10 @@
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+predictions.db
+predictions.db-journal
+predictions.db-wal
+predictions.db-shm
+.env
+.vscode/
