@@ -17,6 +17,6 @@ This deployment uses the **Task 2 TF-IDF + Scikit-learn classifier** (`TF-IDF + 
 - `/api/health` — Health check & model load status
 
 ## Screenshots
-![Analyze Page]("C:\Users\doliv\OneDrive\Documents\Desktop\output proof\Screenshot 2026-12-29 210540.png"
-"C:\Users\doliv\OneDrive\Documents\Desktop\output proof\Screenshot 2026-12-29 210608.png"
-"C:\Users\doliv\OneDrive\Documents\Desktop\output proof\Screenshot 2026-12-29 210627.png")
+<img width="1883" height="867" alt="Screenshot 2026-12-29 210540" src="https://github.com/user-attachments/assets/1dbf6eb1-660f-47ed-8412-badc31058790" />
+<img width="1862" height="767" alt="Screenshot 2026-12-29 210608" src="https://github.com/user-attachments/assets/591a32e5-7cb2-46df-8287-8bcfca39b174" />
+<img width="1900" height="618" alt="Screenshot 2026-12-29 210627" src="https://github.com/user-attachments/assets/daf5ab5d-daff-40a7-b5b9-a18272557823" />
