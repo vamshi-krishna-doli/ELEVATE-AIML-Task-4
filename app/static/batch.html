@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Batch Analysis - Sentiment Analysis</title>
+  <link rel="stylesheet" href="/static/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <nav>
+    <span class="brand">🎬 Movie Sentiment AI</span>
+    <a href="/">Analyze</a>
+    <a href="/batch" class="active">Batch CSV</a>
+    <a href="/history">History</a>
+    <a href="/about">About</a>
+  </nav>
+
+  <div class="container">
+    <div class="card">
+      <h1>Batch CSV Prediction</h1>
+      <p class="subtitle">Upload a <code>.csv</code> file with a <code>review</code> column (max 500 rows).</p>
+
+      <input type="file" id="csvFile" accept=".csv" />
+      <br />
+      <button id="uploadBtn">Analyze CSV</button>
+      <button id="downloadBtn" style="display:none; background:#16a34a;">Download Results CSV</button>
+
+      <div id="statusMsg" class="msg"></div>
+
+      <div id="summarySection" style="display:none;">
+        <div class="chart-wrap">
+          <canvas id="pieChart"></canvas>
+        </div>
+        <p style="text-align:center;" id="summaryText"></p>
+
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Review</th>
+              <th>Sentiment</th>
+              <th>Confidence</th>
+            </tr>
+          </thead>
+          <tbody id="resultsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const uploadBtn = document.getElementById("uploadBtn");
+    const downloadBtn = document.getElementById("downloadBtn");
+    const csvFile = document.getElementById("csvFile");
+    const statusMsg = document.getElementById("statusMsg");
+    const summarySection = document.getElementById("summarySection");
+    const summaryText = document.getElementById("summaryText");
+    const resultsBody = document.getElementById("resultsBody");
+
+    let latestResults = [];
+    let chartInstance = null;
+
+    function showMsg(text, type) {
+      statusMsg.textContent = text;
+      statusMsg.className = "msg " + type;
+    }
+
+    uploadBtn.addEventListener("click", async () => {
+      const file = csvFile.files[0];
+      if (!file) {
+        showMsg("Please select a CSV file first.", "error");
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append("file", file);
+
+      summarySection.style.display = "none";
+      downloadBtn.style.display = "none";
+      showMsg("Processing CSV file...", "loading");
+      uploadBtn.disabled = true;
+
+      try {
+        const res = await fetch("/api/predict/batch", {
+          method: "POST",
+          body: formData
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          showMsg(data.detail || "Failed to process CSV.", "error");
+          return;
+        }
+
+        latestResults = data.results;
+        const pos = data.summary.positive;
+        const neg = data.summary.negative;
+        summaryText.textContent = `Positive: ${pos} | Negative: ${neg} | Total: ${pos + neg}`;
+
+        resultsBody.innerHTML = "";
+        latestResults.forEach((item, idx) => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${idx + 1}</td>
+            <td>${item.review.replace(/</g, "&lt;")}</td>
+            <td><span class="badge ${item.sentiment}">${item.sentiment}</span></td>
+            <td>${(item.confidence * 100).toFixed(2)}%</td>
+          `;
+          resultsBody.appendChild(tr);
+        });
+
+        const ctx = document.getElementById("pieChart").getContext("2d");
+        if (chartInstance) chartInstance.destroy();
+        chartInstance = new Chart(ctx, {
+          type: "pie",
+          data: {
+            labels: ["Positive", "Negative"],
+            datasets: [{
+              data: [pos, neg],
+              backgroundColor: ["#16a34a", "#dc2626"]
+            }]
+          }
+        });
+
+        summarySection.style.display = "block";
+        downloadBtn.style.display = "inline-block";
+        showMsg("Batch analysis complete!", "success");
+      } catch (err) {
+        showMsg("Network error while uploading CSV.", "error");
+      } finally {
+        uploadBtn.disabled = false;
+      }
+    });
+
+    downloadBtn.addEventListener("click", () => {
+      const header = "review,sentiment,confidence\n";
+      const rows = latestResults.map(r =>
+        `"${r.review.replace(/"/g, '""')}",${r.sentiment},${r.confidence}`
+      ).join("\n");
+      const blob = new Blob([header + rows], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "sentiment_results.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  </script>
+</body>
+</html>

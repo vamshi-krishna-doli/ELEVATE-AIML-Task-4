@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Analyze Review - Sentiment Analysis</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <nav>
+    <span class="brand">🎬 Movie Sentiment AI</span>
+    <a href="/" class="active">Analyze</a>
+    <a href="/batch">Batch CSV</a>
+    <a href="/history">History</a>
+    <a href="/about">About</a>
+  </nav>
+
+  <div class="container">
+    <div class="card">
+      <h1>Analyze a Movie Review</h1>
+      <p class="subtitle">Enter a review (at least 3 words) to predict its sentiment and confidence.</p>
+
+      <textarea id="reviewText" placeholder="e.g., This movie was amazing and well acted..."></textarea>
+      <br />
+      <button id="analyzeBtn">Analyze Sentiment</button>
+
+      <div id="statusMsg" class="msg"></div>
+
+      <div id="resultBox" class="result-box">
+        <div>
+          <strong>Sentiment:</strong>
+          <span id="sentimentBadge" class="badge"></span>
+          <span style="float:right; color:#6b7280;" id="timeText"></span>
+        </div>
+        <div style="margin-top:14px;">
+          <strong>Confidence:</strong> <span id="confText"></span>
+          <div class="bar-bg">
+            <div id="confBar" class="bar-fill"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const btn = document.getElementById("analyzeBtn");
+    const reviewInput = document.getElementById("reviewText");
+    const statusMsg = document.getElementById("statusMsg");
+    const resultBox = document.getElementById("resultBox");
+    const sentimentBadge = document.getElementById("sentimentBadge");
+    const confText = document.getElementById("confText");
+    const confBar = document.getElementById("confBar");
+    const timeText = document.getElementById("timeText");
+
+    function showMsg(text, type) {
+      statusMsg.textContent = text;
+      statusMsg.className = "msg " + type;
+    }
+
+    btn.addEventListener("click", async () => {
+      const text = reviewInput.value.trim();
+      resultBox.style.display = "none";
+      showMsg("Analyzing review...", "loading");
+      btn.disabled = true;
+
+      try {
+        const res = await fetch("/api/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text })
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          showMsg(data.detail || "Something went wrong.", "error");
+          return;
+        }
+
+        const pct = (data.confidence * 100).toFixed(2) + "%";
+        sentimentBadge.textContent = data.sentiment;
+        sentimentBadge.className = "badge " + data.sentiment;
+        confText.textContent = pct;
+        confBar.style.width = pct;
+        confBar.className = "bar-fill " + data.sentiment;
+        timeText.textContent = data.processingTimeMs + " ms";
+
+        resultBox.style.display = "block";
+        showMsg("Prediction completed and saved to history!", "success");
+      } catch (err) {
+        showMsg("Network error: could not reach the API.", "error");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

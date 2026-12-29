@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prediction History - Sentiment Analysis</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <nav>
+    <span class="brand">🎬 Movie Sentiment AI</span>
+    <a href="/">Analyze</a>
+    <a href="/batch">Batch CSV</a>
+    <a href="/history" class="active">History</a>
+    <a href="/about">About</a>
+  </nav>
+
+  <div class="container">
+    <div class="card">
+      <h1>Recent Prediction History</h1>
+      <p class="subtitle">Showing the last 20 predictions stored in SQLite.</p>
+
+      <div id="statusMsg" class="msg"></div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Time (UTC)</th>
+            <th>Review</th>
+            <th>Sentiment</th>
+            <th>Confidence</th>
+          </tr>
+        </thead>
+        <tbody id="historyBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const statusMsg = document.getElementById("statusMsg");
+    const historyBody = document.getElementById("historyBody");
+
+    async function loadHistory() {
+      statusMsg.textContent = "Loading history...";
+      statusMsg.className = "msg loading";
+      try {
+        const res = await fetch("/api/history?limit=20");
+        const data = await res.json();
+
+        if (!res.ok) {
+          statusMsg.textContent = "Failed to load history.";
+          statusMsg.className = "msg error";
+          return;
+        }
+
+        historyBody.innerHTML = "";
+        if (data.length === 0) {
+          statusMsg.textContent = "No predictions yet. Try analyzing a review first!";
+          statusMsg.className = "msg success";
+          return;
+        }
+
+        data.forEach(item => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td style="white-space:nowrap;">${item.created_at}</td>
+            <td>${item.text.replace(/</g, "&lt;")}</td>
+            <td><span class="badge ${item.sentiment}">${item.sentiment}</span></td>
+            <td>${(item.confidence * 100).toFixed(2)}%</td>
+          `;
+          historyBody.appendChild(tr);
+        });
+        statusMsg.style.display = "none";
+      } catch (err) {
+        statusMsg.textContent = "Network error loading history.";
+        statusMsg.className = "msg error";
+      }
+    }
+
+    loadHistory();
+  </script>
+</body>
+</html>

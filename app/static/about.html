@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>About Model - Sentiment Analysis</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <nav>
+    <span class="brand">🎬 Movie Sentiment AI</span>
+    <a href="/">Analyze</a>
+    <a href="/batch">Batch CSV</a>
+    <a href="/history">History</a>
+    <a href="/about" class="active">About</a>
+  </nav>
+
+  <div class="container">
+    <div class="card">
+      <h1>Model Information</h1>
+      <p class="subtitle">Details about the deployed sentiment analysis model.</p>
+
+      <div id="statusMsg" class="msg"></div>
+
+      <table>
+        <tbody id="modelTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const statusMsg = document.getElementById("statusMsg");
+    const modelTable = document.getElementById("modelTable");
+
+    async function loadModelInfo() {
+      statusMsg.textContent = "Loading model info...";
+      statusMsg.className = "msg loading";
+      try {
+        const res = await fetch("/api/model-info");
+        const data = await res.json();
+
+        const rows = [
+          ["Model Name", data.modelName],
+          ["Version", data.version],
+          ["Accuracy", data.accuracy],
+          ["F1 Score", data.f1Score],
+          ["Trained On", data.trainedOn]
+        ];
+
+        modelTable.innerHTML = rows.map(([k, v]) =>
+          `<tr><th style="width:200px;">${k}</th><td>${v}</td></tr>`
+        ).join("");
+        statusMsg.style.display = "none";
+      } catch (err) {
+        statusMsg.textContent = "Failed to load model information.";
+        statusMsg.className = "msg error";
+      }
+    }
+
+    loadModelInfo();
+  </script>
+</body>
+</html>
